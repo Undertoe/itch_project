@@ -20,7 +20,6 @@ consteval bool nested_in(std::meta::info r, std::meta::info nest)
     return false;
 }
 
-
 template<typename T>
 concept ItchMessage = std::is_class_v<T> && nested_in(^^T, ^^messages);
 
@@ -67,21 +66,22 @@ struct itch_msg_formatter
 };
 
 
-// struct itch_enum_formatter
-// {
-//     constexpr auto parse(auto& ctx) { return ctx.begin(); }
-
-//     template<typename T>
-//     auto format(T const& t, auto& ctx) const 
-//     {
-//         using namespace std::meta;
-//         auto out = std::format_to(ctx.out(), "{}{{", has_identifier(^^T) ?  identifier_of(^^T) : "unknown-type");
-
-
-//     }
-// };
-
-
-
 template <ItchMessage T>
 struct std::formatter<T> : itch_msg_formatter {};
+
+
+
+struct wire_format{ int offset; int length; };
+
+template<ItchMessage T>
+std::array<std::byte, T::MessageLength> encode(const T& msg)
+{
+    
+}
+
+
+template<ItchMessage T>
+T decode(std::span<const std::byte> bytes)
+{
+
+}
