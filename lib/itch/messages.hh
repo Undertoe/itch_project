@@ -18,6 +18,7 @@
 namespace messages
 {
 
+struct wire_format{ int offset; int length; };
 
 enum class MessageType : char
 {
@@ -86,11 +87,11 @@ namespace SystemMessages
 struct SystemEventMessage
 {
     static constexpr size_t MessageLength = 1 + 2 + 2 + 6 + 1;
-    MessageType type{MessageType::SystemEvent};
-    uint16_t stockLocate{0};
-    uint16_t trackingNumber{};
-    std::chrono::nanoseconds timeStamp{};
-    EventCode eventCode{};
+    [[ =wire_format{0, 1} ]] MessageType type{MessageType::SystemEvent};
+    [[ =wire_format{1, 2} ]] uint16_t stockLocate{0};
+    [[ =wire_format{3, 2} ]] uint16_t trackingNumber{};
+    [[ =wire_format{5, 6} ]] std::chrono::nanoseconds timeStamp{};
+    [[ =wire_format{11, 1} ]] EventCode eventCode{};
 
     SystemEventMessage() = default;
     SystemEventMessage(std::span<const std::byte> bytes)
@@ -202,25 +203,25 @@ struct StockDirectory
 {
     static constexpr size_t MessageLength = 1 + 2 + 2 + 6 + 8 + 1 + 1 + 4 + 1 + 1 + 2 + 1 + 1 + 1 + 1 + 1 + 4 + 1;
 
-    MessageType type = MessageType::StockDirectory;
-    uint16_t stockLocate{};
-    uint16_t trackingNumber{};
-    std::chrono::nanoseconds timeStamp{};
-    std::array<char, 8> stock{};
-    MarketCategory marketCategory{};
-    FinancialStatusIndicator statusIndicator{};
-    uint32_t roundLotSize{};
-    RoundLotsOnly roundLotsOnly{};
-    IssueClassification issueClassification{};
-    uint16_t issueSubtype{};
+    [[ =wire_format{0, 1} ]] MessageType type = MessageType::StockDirectory;
+    [[ =wire_format{1, 2} ]] uint16_t stockLocate{};
+    [[ =wire_format{3, 2} ]] uint16_t trackingNumber{};
+    [[ =wire_format{5, 6} ]] std::chrono::nanoseconds timeStamp{};
+    [[ =wire_format{11, 8} ]] std::array<char, 8> stock{};
+    [[ =wire_format{19, 1} ]] MarketCategory marketCategory{};
+    [[ =wire_format{20, 1} ]] FinancialStatusIndicator statusIndicator{};
+    [[ =wire_format{21, 4} ]] uint32_t roundLotSize{};
+    [[ =wire_format{25, 1} ]] RoundLotsOnly roundLotsOnly{};
+    [[ =wire_format{26, 1} ]] IssueClassification issueClassification{};
+    [[ =wire_format{27, 2} ]] uint16_t issueSubtype{};
     // IssueSubType issueSubtype; // TODO: Need to fix this & make it work with the read bytes above.
-    Authenticity authenticity{};
-    ShortSaleThreshold shortSaleThreshold{};
-    IPOFlag ipoFlag{}; 
-    LULDReferencePriceTier luldReferencePriceTier{};
-    ETPFlag etpFlag{};
-    uint32_t etpLeverageFactor{};
-    ETPInverseIndicator etpInverseIndicator{};
+    [[ =wire_format{29, 1} ]] Authenticity authenticity{};
+    [[ =wire_format{30, 1} ]] ShortSaleThreshold shortSaleThreshold{};
+    [[ =wire_format{31, 1} ]] IPOFlag ipoFlag{}; 
+    [[ =wire_format{32, 1} ]] LULDReferencePriceTier luldReferencePriceTier{};
+    [[ =wire_format{33, 1} ]] ETPFlag etpFlag{};
+    [[ =wire_format{34, 4} ]] uint32_t etpLeverageFactor{};
+    [[ =wire_format{38, 1} ]] ETPInverseIndicator etpInverseIndicator{};
 
 
     StockDirectory() = default;

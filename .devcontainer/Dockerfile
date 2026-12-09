@@ -1,6 +1,13 @@
+# Ubuntu 26.04 only packages a pre-release GCC 16 snapshot (16.0.1), so take the
+# released toolchain from the official gcc image. It is self-contained (gmp/mpfr/mpc
+# are built in-tree) and relocatable, so it is copied to its own prefix under /opt.
+ARG GCC_VERSION=16.2.0
+FROM gcc:${GCC_VERSION} AS gcc
+
 FROM ubuntu:26.04
 
 ARG USERNAME=vscode
+ARG GCC_VERSION
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -21,7 +28,7 @@ RUN if [ -f /etc/dpkg/dpkg.cfg.d/excludes ]; then \
         cmake \
         curl \
         g++ \
-        g++-16\
+        g++-16 \
         gcc \
         gdb \
         git \
@@ -53,6 +60,31 @@ RUN if [ -f /etc/dpkg/dpkg.cfg.d/excludes ]; then \
     fi \
     && mandb -c \
     && rm -rf /var/lib/apt/lists/*
+
+# Install released GCC ${GCC_VERSION} and make it the default toolchain
+# (gcc/g++/cc/c++/cpp/gcov). Reflection needs GCC 16+.
+# The slave for /usr/bin/cpp is named "cpp-bin" because "cpp" is already a master
+# alternative (/lib/cpp). Its lib64 is registered with the loader so binaries get the
+# matching libstdc++ at runtime.
+COPY --from=gcc /usr/local/ /opt/gcc-${GCC_VERSION}/
+RUN GCC_HOME=/opt/gcc-${GCC_VERSION} \
+    && echo "${GCC_HOME}/lib64" > /etc/ld.so.conf.d/000-gcc-${GCC_VERSION}.conf \
+    && ldconfig \
+    && update-alternatives --force --install /usr/bin/gcc gcc "${GCC_HOME}/bin/gcc" 200 \
+        --slave /usr/bin/g++ g++ "${GCC_HOME}/bin/g++" \
+        --slave /usr/bin/cpp cpp-bin "${GCC_HOME}/bin/cpp" \
+        --slave /usr/bin/gcov gcov "${GCC_HOME}/bin/gcov" \
+        --slave /usr/bin/gcc-ar gcc-ar "${GCC_HOME}/bin/gcc-ar" \
+        --slave /usr/bin/gcc-nm gcc-nm "${GCC_HOME}/bin/gcc-nm" \
+        --slave /usr/bin/gcc-ranlib gcc-ranlib "${GCC_HOME}/bin/gcc-ranlib" \
+    && update-alternatives --install /usr/bin/cc cc /usr/bin/gcc 200 \
+    && update-alternatives --install /usr/bin/c++ c++ /usr/bin/g++ 200 \
+    && update-alternatives --set cc /usr/bin/gcc \
+    && update-alternatives --set c++ /usr/bin/g++ \
+    && g++ --version | head -1 | grep -qF " ${GCC_VERSION}"
+
+ENV CC=/usr/bin/gcc \
+    CXX=/usr/bin/g++
 
 RUN npm install -g @anthropic-ai/claude-code
 

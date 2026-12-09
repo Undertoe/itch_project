@@ -1,4 +1,5 @@
 #pragma once
+#include <chrono>
 #include <format>
 #include <meta>
 #include <concepts>
@@ -70,18 +71,88 @@ template <ItchMessage T>
 struct std::formatter<T> : itch_msg_formatter {};
 
 
-
-struct wire_format{ int offset; int length; };
-
-template<ItchMessage T>
-std::array<std::byte, T::MessageLength> encode(const T& msg)
+template<typename Annotation>
+consteval std::optional<Annotation> try_annotation(std::meta::info member)
 {
-    
+    using namespace std::meta;
+    auto wf = annotations_of_with_type(member, ^^Annotation);
+    if (wf.empty()) return std::nullopt;
+    return extract<Annotation>(wf[0]);
 }
 
 
 template<ItchMessage T>
+consteval size_t message_length()
+{
+    size_t retval{0};
+    using namespace std::meta;
+    constexpr auto ctxT = std::meta::access_context::unchecked();
+    template for (constexpr auto member : std::define_static_array(nonstatic_data_members_of(^^T, ctxT)))
+    {
+        constexpr auto wf = try_annotation<messages::wire_format>(member);
+        if constexpr (wf)
+        {
+            constexpr auto [offset, length] = *wf;
+            retval += length;
+        }
+    }
+    return retval;
+}
+
+
+template<ItchMessage T>
+std::array<std::byte, message_length<T>()> encode(const T& msg)
+{
+    using namespace std::meta;
+    constexpr auto ctxT = std::meta::access_context::unchecked();
+    template for (constexpr auto member : std::define_static_array(nonstatic_data_members_of(^^T, ctxT)))
+    {
+    }
+
+}
+
+
+template<ItchMessage T>
+// T decode(std::span<const std::byte, message_length<T>()> bytes)
 T decode(std::span<const std::byte> bytes)
 {
+    T data;
+    using namespace std::meta;
+    constexpr auto ctxT = std::meta::access_context::unchecked();
+    template for (constexpr auto member : std::define_static_array(nonstatic_data_members_of(^^T, ctxT)))
+    {
+        using M = [: type_of(member) :];
+        constexpr auto wf = try_annotation<messages::wire_format>(member);
+        if constexpr(wf)
+        {
+            constexpr auto [offset, length] = *wf;
 
+            // timestamps we do something different with it
+            if constexpr( std::same_as<M, std::chrono::nanoseconds> )
+            {
+                uint64_t word{};
+                for(auto byte : bytes.subspan(offset, length))
+                {
+                    word = (word << 8) | std::to_integer<uint64_t>(byte);
+                }
+
+                constexpr uint64_t mask_6byte = 0x0000'FFFF'FFFF'FFFFULL;
+                data.[:member:] = std::chrono::nanoseconds(word & mask_6byte);
+            }
+            else if constexpr (length == 1) 
+            {
+                data.[:member:] = static_cast<M>(bytes[offset]);
+            }
+            else if constexpr( std::same_as<M, std::array<char, length>> )
+            {
+                std::memcpy(data.[:member:].data(), bytes.data() + offset, length);
+            }
+            else
+            {
+                messages::read_block<M, true>(data.[:member:], bytes.subspan(offset, length));
+            }
+            
+        }
+    }
+    return data;
 }

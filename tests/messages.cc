@@ -4,7 +4,10 @@
 #include <cstring>
 #include <ranges>
 #include <algorithm>
+#include <print>
+#include <format>
 #include <itch/messages.hh>
+#include <itch/itch_messages.hh>
 
 #include <catch2/catch_test_macros.hpp>
 #include <iterator>
@@ -20,6 +23,14 @@
 //     }
 //     return buffer | std::ranges::to<std::vector>();
 // }
+
+
+TEST_CASE("reflection", "static_asserts")
+{
+    static_assert(message_length<messages::SystemMessages::SystemEventMessage>() == 12 );
+    static_assert(message_length<messages::StockMessages::StockDirectory>() == 38+1 );
+    
+}
 
 
 TEST_CASE("Message test", "Verifying message type")
@@ -149,5 +160,14 @@ TEST_CASE("StockMessages::StockDirectory", "Parse")
 
     messages::StockMessages::StockDirectory newMessage(bytes);
 
+    std::span spanBytes = bytes;
+
+    messages::StockMessages::StockDirectory reflDirectory = decode<messages::StockMessages::StockDirectory>(spanBytes);
+
+    std::println("{}", newMessage);
+    std::println("{}", reflDirectory);
+    
+
     REQUIRE(newMessage == msg);
+    REQUIRE(newMessage == reflDirectory);
 }
