@@ -15,16 +15,16 @@
 #include <tuple>
 #include <unordered_map>
 
-namespace messages
-{
+namespace messages {
 
 struct wire_format{ int offset; int length; };
 
 enum class MessageType : char
 {
-    SystemEvent = 'S',
+    StockTradingAction = 'H',
     StockDirectory = 'R',
-    INVALID,
+    SystemEvent = 'S',
+    INVALID = '\0',
 };
 
 
@@ -81,35 +81,20 @@ auto normalize(std::span<const std::byte> buffer) {
 }
 
 
-namespace SystemMessages
-{
+namespace SystemMessages {
 
 struct SystemEventMessage
 {
-    static constexpr size_t MessageLength = 1 + 2 + 2 + 6 + 1;
-    [[ =wire_format{0, 1} ]] MessageType type{MessageType::SystemEvent};
+    static constexpr MessageType type {MessageType::SystemEvent};
     [[ =wire_format{1, 2} ]] uint16_t stockLocate{0};
     [[ =wire_format{3, 2} ]] uint16_t trackingNumber{};
     [[ =wire_format{5, 6} ]] std::chrono::nanoseconds timeStamp{};
     [[ =wire_format{11, 1} ]] EventCode eventCode{};
 
     SystemEventMessage() = default;
-    SystemEventMessage(std::span<const std::byte> bytes)
-    {
-        track_timestamp(trackingNumber, timeStamp, bytes.subspan(3, 8));
-        eventCode = static_cast<EventCode>(bytes[MessageLength - 1]);
-    }
 
     bool operator==(const SystemEventMessage& other) const = default;
     
-
-    friend std::ostream& operator << (std::ostream& os, const SystemEventMessage& msg)
-    {
-        return os << "\tTrackingNumber: " << msg.trackingNumber 
-                  << "\n\tTime since Midnight: " << std::dec <<  msg.timeStamp.count() << "(ns)" 
-                  << " or " << std::chrono::duration_cast<std::chrono::seconds>(msg.timeStamp).count() << "(s)"
-                  << "\n\tEvent Code: " << static_cast<char>(msg.eventCode);
-    }
 };
 
 }
@@ -197,13 +182,12 @@ enum class ETPInverseIndicator : char
     False = 'N',
 };
 
-namespace StockMessages
-{
+namespace StockMessages {
+
 struct StockDirectory
 {
-    static constexpr size_t MessageLength = 1 + 2 + 2 + 6 + 8 + 1 + 1 + 4 + 1 + 1 + 2 + 1 + 1 + 1 + 1 + 1 + 4 + 1;
+    static constexpr MessageType type = MessageType::StockDirectory;
 
-    [[ =wire_format{0, 1} ]] MessageType type = MessageType::StockDirectory;
     [[ =wire_format{1, 2} ]] uint16_t stockLocate{};
     [[ =wire_format{3, 2} ]] uint16_t trackingNumber{};
     [[ =wire_format{5, 6} ]] std::chrono::nanoseconds timeStamp{};
@@ -226,119 +210,31 @@ struct StockDirectory
 
     StockDirectory() = default;
 
-    StockDirectory(std::span<const std::byte> bytes)
-    {
-        read_block<uint16_t, true>(stockLocate, bytes.subspan(1));
-        track_timestamp(trackingNumber, timeStamp, bytes.subspan(3, 8));
-
-        std::memcpy(stock.data(), bytes.subspan(11, stock.size()).data(), stock.size());
-        
-        marketCategory = static_cast<MarketCategory>(bytes[19]);
-        statusIndicator = static_cast<FinancialStatusIndicator>(bytes[20]);
-        read_block<uint32_t, true>(roundLotSize, bytes.subspan(21));
-        roundLotsOnly = static_cast<RoundLotsOnly>(bytes[25]);
-        issueClassification = static_cast<IssueClassification>(bytes[26]);
-        
-        read_block<uint16_t, true>(issueSubtype, bytes.subspan(27));
-        authenticity = static_cast<Authenticity>(bytes[29]);
-        shortSaleThreshold = static_cast<ShortSaleThreshold>(bytes[30]);
-        ipoFlag = static_cast<IPOFlag>(bytes[31]);
-        luldReferencePriceTier = static_cast<LULDReferencePriceTier>(bytes[32]);
-        etpFlag = static_cast<ETPFlag>(bytes[33]);
-
-        
-        read_block<uint32_t, true>(etpLeverageFactor, bytes.subspan(34));
-        etpInverseIndicator = static_cast<ETPInverseIndicator>(bytes[38]);
-    }
-
-    std::vector<std::byte> networkEncode() const
-    {
-        std::vector<std::byte> bytes;
-        bytes.push_back(static_cast<std::byte>(type));
-
-        auto bytesTmp = std::as_bytes(std::span(&stockLocate, 1));
-        auto vec = normalize(bytesTmp);
-        bytes.append_range(vec);
-
-        bytesTmp = std::as_bytes(std::span(&trackingNumber, 1));
-        vec = normalize(bytesTmp);
-        bytes.append_range(vec);
-        
-        auto val = timeStamp.count();
-        bytesTmp = std::as_bytes(std::span(&val, 1));
-        vec = normalize(bytesTmp);
-        vec.erase(vec.begin(), vec.begin() + 2);
-        bytes.append_range(vec);
-
-        bytes.append_range(std::as_bytes(std::span(stock)));
-        
-        bytes.push_back(static_cast<std::byte>(marketCategory));
-        bytes.push_back(static_cast<std::byte>(statusIndicator));
-
-        bytesTmp = std::as_bytes(std::span(&roundLotSize, 1));
-        vec = normalize(bytesTmp);
-        bytes.append_range(vec);
-
-        bytes.push_back(static_cast<std::byte>(roundLotsOnly));
-        bytes.push_back(static_cast<std::byte>(issueClassification));
-
-        bytesTmp = std::as_bytes(std::span(&issueSubtype, 1));
-        vec = normalize(bytesTmp);
-        bytes.append_range(vec);
-
-        bytes.push_back(static_cast<std::byte>(authenticity));
-        bytes.push_back(static_cast<std::byte>(shortSaleThreshold));
-        bytes.push_back(static_cast<std::byte>(ipoFlag));
-        bytes.push_back(static_cast<std::byte>(luldReferencePriceTier));
-        bytes.push_back(static_cast<std::byte>(etpFlag));
-        
-        bytesTmp = std::as_bytes(std::span(&etpLeverageFactor, 1));
-        vec = normalize(bytesTmp);
-        bytes.append_range(vec);
-
-        bytes.push_back(static_cast<std::byte>(etpInverseIndicator));
-
-        return bytes;
-    }
-
     bool operator==(const StockDirectory& other) const = default;
 
 };
+
+struct StockTradingAction
+{
+    static constexpr MessageType type {MessageType::StockTradingAction};
+    [[ =wire_format{1, 2} ]] uint16_t stockLocate{};
+    [[ =wire_format{3, 2} ]] uint16_t trackingNumber{};
+    [[ =wire_format{5, 6} ]] std::chrono::nanoseconds timeStamp{};
+    [[ =wire_format{11, 8} ]] std::array<char, 8> stock{};
+    [[ =wire_format{19, 1} ]] char tradingState{};
+    [[ =wire_format{20, 1} ]] char reserved{};
+    [[ =wire_format{21, 4} ]] std::array<char, 4> reason{};
+
+    StockTradingAction() = default;
+    bool operator==(const StockTradingAction& other) const = default;
+};
+
+
 }
 
 
 
 
-
-std::unordered_map<MessageType, size_t> MessageLengths
-{
-    {MessageType::SystemEvent, SystemMessages::SystemEventMessage::MessageLength},
-    {MessageType::StockDirectory, StockMessages::StockDirectory::MessageLength},
-};
-
-struct ReadReturn
-{
-    uint16_t count{0};
-    MessageType type{MessageType::INVALID};
-    std::span<const std::byte> messageBytes{};
-    std::span<const std::byte> remainingBuffer{};
-};
-
-ReadReturn sub_span_read(std::span<const std::byte> data)
-{
-    uint16_t messageCount{};
-    read_block<uint16_t, true>(messageCount, data);
-    MessageType type = static_cast<MessageType>(data[2]);
-    if(!MessageLengths.contains(type))
-    {
-        return {};
-    }
-    if(static_cast<size_t>(messageCount == MessageLengths[type]))
-    {
-        return {messageCount, type, data.subspan(2, messageCount), data.subspan(2 + messageCount)};
-    }
-    return {};
-}
 
 
 }

@@ -23,7 +23,9 @@ consteval bool nested_in(std::meta::info r, std::meta::info nest)
 }
 
 template<typename T>
-concept ItchMessage = std::is_class_v<T> && nested_in(^^T, ^^messages);
+concept ItchMessage = std::is_class_v<T> 
+                   && nested_in(^^T, ^^messages)
+                   && requires {typename std::integral_constant<messages::MessageType, T::type>; };
 
 
 struct itch_msg_formatter 
@@ -85,7 +87,7 @@ consteval std::optional<Annotation> try_annotation(std::meta::info member)
 template<ItchMessage T>
 consteval size_t message_length()
 {
-    size_t retval{0};
+    size_t retval{1}; // start with the message header
     using namespace std::meta;
     constexpr auto ctxT = std::meta::access_context::unchecked();
     template for (constexpr auto member : std::define_static_array(nonstatic_data_members_of(^^T, ctxT)))
@@ -116,6 +118,9 @@ template<ItchMessage T>
 std::array<std::byte, message_length<T>()> encode(const T& msg)
 {
     std::array<std::byte, message_length<T>()> retval;
+
+    retval[0] = static_cast<std::byte>(T::type);
+
     using namespace std::meta;
     constexpr auto ctxT = std::meta::access_context::unchecked();
     template for (constexpr auto member : std::define_static_array(nonstatic_data_members_of(^^T, ctxT)))
@@ -198,3 +203,5 @@ T decode(std::span<const std::byte> bytes)
     }
     return data;
 }
+
+

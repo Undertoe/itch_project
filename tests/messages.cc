@@ -101,10 +101,11 @@ TEST_CASE("READ_BLOCK", "Validate")
 
 TEST_CASE("SystemEventMessages", "Parse")
 {
-    messages::SystemMessages::SystemEventMessage msg;
+    using namespace messages;
+    SystemMessages::SystemEventMessage msg;
     msg.trackingNumber = 0x1234;
     msg.timeStamp = std::chrono::nanoseconds{10000};
-    msg.eventCode = messages::EventCode::EndOfMarketHours;
+    msg.eventCode = EventCode::EndOfMarketHours;
 
     // going to build the type bit by bit
     std::vector<std::byte> bytes;
@@ -131,7 +132,7 @@ TEST_CASE("SystemEventMessages", "Parse")
 
     // should now have our bytes, we will construct a new system event message & compare
 
-    messages::SystemMessages::SystemEventMessage msg2(bytes);
+    SystemMessages::SystemEventMessage msg2 = decode<SystemMessages::SystemEventMessage>(bytes);
 
     REQUIRE(msg2 == msg);
 }
@@ -157,19 +158,29 @@ TEST_CASE("StockMessages::StockDirectory", "Parse")
     msg.etpLeverageFactor = 1;
     msg.etpInverseIndicator = messages::ETPInverseIndicator::False;
 
-    auto bytes = msg.networkEncode();
-    auto reflBytes = encode(msg);
+    auto bytes = encode(msg);
 
-    messages::StockMessages::StockDirectory newMessage(bytes);
 
-    std::span spanBytes = bytes;
-
-    messages::StockMessages::StockDirectory reflDirectory = decode<messages::StockMessages::StockDirectory>(reflBytes);
+    messages::StockMessages::StockDirectory newMessage = decode<messages::StockMessages::StockDirectory>(bytes);
 
     std::println("{}", newMessage);
-    std::println("{}", reflDirectory);
     
+    REQUIRE(msg == newMessage);
+}
 
-    REQUIRE(newMessage == msg);
-    REQUIRE(newMessage == reflDirectory);
+
+TEST_CASE("StockMessages::StockTradingAction", "Parse")
+{
+    using namespace messages;
+    StockMessages::StockTradingAction msg;
+    static_assert(message_length<StockMessages::StockTradingAction>() == 21+4 );
+    msg.stockLocate = 1234;
+    msg.trackingNumber = 4321;
+    msg.timeStamp = std::chrono::nanoseconds{100000};
+    msg.stock = {'I', 'B', 'M'};
+    msg.tradingState = 'T';
+    msg.reason = {'6', '7'};
+
+    auto bytes = encode(msg);
+    StockMessages::StockTradingAction builtAction = decode<StockMessages::StockTradingAction>(bytes);
 }
