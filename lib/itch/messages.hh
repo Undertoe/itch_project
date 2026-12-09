@@ -49,7 +49,7 @@ void read_block(T& val, std::span<const std::byte> bytes)
     {
         if(sizeof(T) > bytes.size())
         {
-            return T{};
+            return;
         }
     }
 
