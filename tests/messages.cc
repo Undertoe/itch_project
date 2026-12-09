@@ -1,3 +1,4 @@
+#include "itch/reflection.hh"
 #include <bit>
 #include <chrono>
 #include <cstdint>
@@ -157,12 +158,13 @@ TEST_CASE("StockMessages::StockDirectory", "Parse")
     msg.etpInverseIndicator = messages::ETPInverseIndicator::False;
 
     auto bytes = msg.networkEncode();
+    auto reflBytes = encode(msg);
 
     messages::StockMessages::StockDirectory newMessage(bytes);
 
     std::span spanBytes = bytes;
 
-    messages::StockMessages::StockDirectory reflDirectory = decode<messages::StockMessages::StockDirectory>(spanBytes);
+    messages::StockMessages::StockDirectory reflDirectory = decode<messages::StockMessages::StockDirectory>(reflBytes);
 
     std::println("{}", newMessage);
     std::println("{}", reflDirectory);

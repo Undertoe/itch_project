@@ -1,4 +1,5 @@
 #pragma once
+#include <bit>
 #include <chrono>
 #include <format>
 #include <meta>
@@ -100,15 +101,56 @@ consteval size_t message_length()
 }
 
 
+template<std::integral T>
+void write_to_buff(std::span<std::byte> buffer, std::size_t offset, std::size_t length, T val)
+{
+    if constexpr (std::endian::native == std::endian::little) 
+    {
+        val = std::byteswap(val);
+    }
+    std::memcpy(buffer.data() + offset, reinterpret_cast<const std::byte*>(&val) + (sizeof(T) - length), length);
+}
+
+
 template<ItchMessage T>
 std::array<std::byte, message_length<T>()> encode(const T& msg)
 {
+    std::array<std::byte, message_length<T>()> retval;
     using namespace std::meta;
     constexpr auto ctxT = std::meta::access_context::unchecked();
     template for (constexpr auto member : std::define_static_array(nonstatic_data_members_of(^^T, ctxT)))
     {
-    }
+        using M = [: type_of(member) :];
 
+        constexpr auto wf = try_annotation<messages::wire_format>(member);
+        if constexpr(wf)
+        {
+            constexpr auto [offset, length] = *wf;
+
+            // handle time type which is annoying
+            if constexpr( std::same_as<M, std::chrono::nanoseconds> )
+            {
+                auto time = msg.[:member:].count();
+                write_to_buff(retval, offset, length, time);
+            }
+            // handle our single byte enums, this is easy as its just a strait copy
+            else if constexpr (length == 1) 
+            {
+                retval[offset] = static_cast<std::byte> (msg.[:member:]);
+            }
+            // handle our array<char, N> specially with a simple memcpy
+            else if constexpr ( std::same_as<M, std::array<char, length>> ) 
+            {
+                std::memcpy(retval.data() + offset, msg.[:member:].data(), length);
+            }
+            // similar as time but just generic
+            else 
+            {
+                write_to_buff(retval, offset, length, msg.[:member:]);
+            }
+        }
+    }
+    return retval;
 }
 
 
