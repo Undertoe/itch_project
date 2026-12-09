@@ -25,22 +25,22 @@
 TEST_CASE("Message test", "Verifying message type")
 {
     char c = 'S';
-    MessageType type = static_cast<MessageType>(c);
-    REQUIRE(type == MessageType::SystemEvent);
+    messages::MessageType type = static_cast<messages::MessageType>(c);
+    REQUIRE(type == messages::MessageType::SystemEvent);
 
     c = 'T';
-    type = static_cast<MessageType>(c);
-    REQUIRE(type != MessageType::SystemEvent);
+    type = static_cast<messages::MessageType>(c);
+    REQUIRE(type != messages::MessageType::SystemEvent);
     // REQUIRE(type == MessageType::INVALID);
     
     c = 'U';
-    type = static_cast<MessageType>(c);
-    REQUIRE(type != MessageType::SystemEvent);
+    type = static_cast<messages::MessageType>(c);
+    REQUIRE(type != messages::MessageType::SystemEvent);
     // REQUIRE(type == MessageType::INVALID); fails
     
     c = 'R';
-    type = static_cast<MessageType>(c);
-    REQUIRE(type != MessageType::SystemEvent);
+    type = static_cast<messages::MessageType>(c);
+    REQUIRE(type != messages::MessageType::SystemEvent);
     // REQUIRE(type == MessageType::INVALID); fails
 }
 
@@ -60,7 +60,7 @@ TEST_CASE("READ_BLOCK", "Validate")
         tmp16 = std::byteswap(tmp16);
     }    
     auto bytes = std::as_bytes(std::span(&tmp16, 1));
-    read_block<uint16_t, true>(check16, bytes);
+    messages::read_block<uint16_t, true>(check16, bytes);
     REQUIRE(check16 == V16);
 
     uint32_t check32;
@@ -71,7 +71,7 @@ TEST_CASE("READ_BLOCK", "Validate")
         tmp32 = std::byteswap(tmp32);
     }    
     bytes = std::as_bytes(std::span(&tmp32, 1));
-    read_block<uint32_t, true>(check32, bytes);
+    messages::read_block<uint32_t, true>(check32, bytes);
     REQUIRE(check32 == V32);
 
     uint64_t check64;
@@ -82,17 +82,17 @@ TEST_CASE("READ_BLOCK", "Validate")
         tmp64 = std::byteswap(tmp64);
     }    
     bytes = std::as_bytes(std::span(&tmp64, 1));
-    read_block<uint64_t, true>(check64, bytes);
+    messages::read_block<uint64_t, true>(check64, bytes);
     REQUIRE(check64 == V64);
 }
 
 
 TEST_CASE("SystemEventMessages", "Parse")
 {
-    SystemMessages::SystemEventMessage msg;
+    messages::SystemMessages::SystemEventMessage msg;
     msg.trackingNumber = 0x1234;
     msg.timeStamp = std::chrono::nanoseconds{10000};
-    msg.eventCode = EventCode::EndOfMarketHours;
+    msg.eventCode = messages::EventCode::EndOfMarketHours;
 
     // going to build the type bit by bit
     std::vector<std::byte> bytes;
@@ -100,16 +100,16 @@ TEST_CASE("SystemEventMessages", "Parse")
     bytes.append_range(bytesTmp);
 
     bytesTmp = std::as_bytes(std::span(&msg.stockLocate, 1));
-    auto vec = normalize(bytesTmp);
+    auto vec = messages::normalize(bytesTmp);
     bytes.append_range(vec);
 
     bytesTmp = std::as_bytes(std::span(&msg.trackingNumber, 1));
-    vec = normalize(bytesTmp);
+    vec = messages::normalize(bytesTmp);
     bytes.append_range(vec);
 
     auto val = msg.timeStamp.count();
     bytesTmp = std::as_bytes(std::span(&val, 1));
-    vec = normalize(bytesTmp);
+    vec = messages::normalize(bytesTmp);
     // drop front 2 bytes since these aren't actually part of the time.
     vec.erase(vec.begin(), vec.begin() + 2);
     bytes.append_range(vec);
@@ -119,35 +119,35 @@ TEST_CASE("SystemEventMessages", "Parse")
 
     // should now have our bytes, we will construct a new system event message & compare
 
-    SystemMessages::SystemEventMessage msg2(bytes);
+    messages::SystemMessages::SystemEventMessage msg2(bytes);
 
     REQUIRE(msg2 == msg);
 }
 
 TEST_CASE("StockMessages::StockDirectory", "Parse")
 {
-    StockMessages::StockDirectory msg;
+    messages::StockMessages::StockDirectory msg;
     msg.stockLocate = 1234;
     msg.trackingNumber = 4321;
     msg.timeStamp = std::chrono::nanoseconds{100000};
     msg.stock = {'I', 'B', 'M'};
-    msg.marketCategory = MarketCategory::NasdaqCapitalMarket;
-    msg.statusIndicator = FinancialStatusIndicator::Normal;
+    msg.marketCategory = messages::MarketCategory::NasdaqCapitalMarket;
+    msg.statusIndicator = messages::FinancialStatusIndicator::Normal;
     msg.roundLotSize = 10000;
-    msg.roundLotsOnly = RoundLotsOnly::True;
-    msg.issueClassification = IssueClassification::Unavailable;
+    msg.roundLotsOnly = messages::RoundLotsOnly::True;
+    msg.issueClassification = messages::IssueClassification::Unavailable;
     msg.issueSubtype = 10;
-    msg.authenticity = Authenticity::Test;
-    msg.shortSaleThreshold = ShortSaleThreshold::NotRestricted;
-    msg.ipoFlag = IPOFlag::Flase;
-    msg.luldReferencePriceTier = LULDReferencePriceTier::TierOne;
-    msg.etpFlag = ETPFlag::False;
+    msg.authenticity = messages::Authenticity::Test;
+    msg.shortSaleThreshold = messages::ShortSaleThreshold::NotRestricted;
+    msg.ipoFlag = messages::IPOFlag::Flase;
+    msg.luldReferencePriceTier = messages::LULDReferencePriceTier::TierOne;
+    msg.etpFlag = messages::ETPFlag::False;
     msg.etpLeverageFactor = 1;
-    msg.etpInverseIndicator = ETPInverseIndicator::False;
+    msg.etpInverseIndicator = messages::ETPInverseIndicator::False;
 
     auto bytes = msg.networkEncode();
 
-    StockMessages::StockDirectory newMessage(bytes);
+    messages::StockMessages::StockDirectory newMessage(bytes);
 
     REQUIRE(newMessage == msg);
 }

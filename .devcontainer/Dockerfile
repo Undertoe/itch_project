@@ -14,13 +14,14 @@ RUN if [ -f /etc/dpkg/dpkg.cfg.d/excludes ]; then \
         ca-certificates \
         catch2 \
         clang \
-        clangd-21 \
-        clang-format-21 \
+        clangd-22 \
+        clang-format-22 \
         clang-tools \
-        clang-tidy-21 \
+        clang-tidy-22 \
         cmake \
         curl \
         g++ \
+        g++-16\
         gcc \
         gdb \
         git \

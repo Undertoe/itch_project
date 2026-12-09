@@ -4,7 +4,10 @@
 #include <iostream>
 #include <fstream>
 #include <cstddef>
+#include <print>
+#include <format>
 #include <itch/messages.hh>
+#include "itch/itch_messages.hh"
 
 
 void help()
@@ -18,6 +21,7 @@ int main(int argc, char* argv[])
     if(argc != 2)
     {
         help();
+        return -1;
     }
 
 
@@ -50,16 +54,17 @@ int main(int argc, char* argv[])
     std::span<const std::byte> remainingData;
 
     {
-        const auto& readInfo = sub_span_read(spannedData);
+        const auto& readInfo = messages::sub_span_read(spannedData);
         if(readInfo.count == 0)
         {
             std::cout << "FAILED TO PARSE" << std::endl;
             return -1;
         }
-        if(readInfo.type == MessageType::SystemEvent)
+        if(readInfo.type == messages::MessageType::SystemEvent)
         {
-            SystemMessages::SystemEventMessage msg(readInfo.messageBytes);
-            std::cout << "Message acquired:\n" << msg << std::endl;
+            messages::SystemMessages::SystemEventMessage msg(readInfo.messageBytes);
+            // std::cout << "Message acquired:\n" << msg << std::endl;
+            std::println("Message Acquired {}\n", msg);
         }
         remainingData = readInfo.remainingBuffer;
     }
@@ -71,16 +76,18 @@ int main(int argc, char* argv[])
     std::cout << std::endl;
     std::cout << "Grabbing next packet" << std::endl;
     {
-        const auto& readInfo = sub_span_read(remainingData);
+        const auto& readInfo = messages::sub_span_read(remainingData);
         if(readInfo.count == 0)
         {
             std::cout << "FAILED TO PARSE" << std::endl;
             return -1;
         }
-        if(readInfo.type == MessageType::StockDirectory)
+        if(readInfo.type == messages::MessageType::StockDirectory)
         {
-            StockMessages::StockDirectory msg(readInfo.messageBytes);
-            std::cout << "Message acquired: \n" << msg << std::endl;
+            messages::StockMessages::StockDirectory msg(readInfo.messageBytes);
+            // std::cout << "Message acquired: \n" << msg << std::endl;
+            // std::println("Message Acquired \n{}", msg);
+            std::println("Message Acquired {}\n", msg);
         }
         else 
         {

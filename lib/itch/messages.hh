@@ -1,6 +1,5 @@
 #pragma once
 
-
 #include <iostream>
 #include <bit>
 #include <cstddef>
@@ -15,6 +14,10 @@
 #include <iostream>
 #include <tuple>
 #include <unordered_map>
+
+namespace messages
+{
+
 
 enum class MessageType : char
 {
@@ -299,30 +302,6 @@ struct StockDirectory
 
     bool operator==(const StockDirectory& other) const = default;
 
-
-
-    friend std::ostream& operator << (std::ostream& os, const StockDirectory& msg)
-    {
-        return os << "\n\tStockLocate: " << msg.stockLocate 
-                  << "\n\tTrackingNumber: " << msg.trackingNumber 
-                  << "\n\tTime since Midnight: " << std::dec <<  msg.timeStamp.count() << "(ns)" 
-                  << " or " << std::chrono::duration_cast<std::chrono::seconds>(msg.timeStamp).count() << "(s)"
-                  << "\n\tStockName [" << std::string_view(msg.stock.begin(), msg.stock.end()) << "]"
-                  << "\n\tMarketCategory: " << static_cast<char>(msg.marketCategory)
-                  << "\n\tFinancialStatusIndicator: " << static_cast<char>(msg.statusIndicator)
-                  << "\n\tRoundLotSize: " << msg.roundLotSize
-                  << "\n\tRoundLotsOnly: " << static_cast<char>(msg.roundLotsOnly)
-                  << "\n\tIssueClassification: " << static_cast<char>(msg.issueClassification)
-                  << "\n\tIssueSubtype: " << msg.issueSubtype
-                  << "\n\tauthenticity: " << static_cast<char>(msg.authenticity)
-                  << "\n\tshortSaleThreshold: " << static_cast<char>(msg.shortSaleThreshold)
-                  << "\n\tipoFlag: " << static_cast<char>(msg.ipoFlag)
-                  << "\n\tluldReferencePriceTier: " << static_cast<char>(msg.luldReferencePriceTier)
-                  << "\n\tetpFlag: " << static_cast<char>(msg.etpFlag)
-                  << "\n\tetpLeverageFactor: " << msg.etpLeverageFactor
-                  << "\n\tetpInverseIndicator: " << static_cast<char>(msg.etpInverseIndicator);
-    }
-
 };
 }
 
@@ -358,4 +337,7 @@ ReadReturn sub_span_read(std::span<const std::byte> data)
         return {messageCount, type, data.subspan(2, messageCount), data.subspan(2 + messageCount)};
     }
     return {};
+}
+
+
 }

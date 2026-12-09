@@ -2,10 +2,18 @@ cmake_minimum_required(VERSION 3.23)
 
 project(nasdaq_itch VERSION 0.1.0 LANGUAGES CXX)
 
-set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD 26)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+# C++26 static reflection (P2996). GCC 16+ gates it behind -freflection.
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    if(CMAKE_CXX_COMPILER_VERSION VERSION_LESS 16)
+        message(FATAL_ERROR "Reflection requires GCC 16+, found ${CMAKE_CXX_COMPILER_VERSION}")
+    endif()
+    add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-freflection>)
+endif()
 
 option(ITCH_BUILD_PERF "Build Google Benchmark perf targets" ON)
 
