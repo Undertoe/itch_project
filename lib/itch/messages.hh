@@ -27,8 +27,6 @@ enum class MessageType : char
     INVALID = '\0',
 };
 
-
-
 enum class EventCode : char
 {
     StartOfDay = 'O',
@@ -45,6 +43,7 @@ template<typename T, bool short_circuit = false>
 requires std::unsigned_integral<T>
 void read_block(T& val, std::span<const std::byte> bytes)
 {
+    // 
     if constexpr (!short_circuit) 
     {
         if(sizeof(T) > bytes.size())
@@ -79,7 +78,6 @@ auto normalize(std::span<const std::byte> buffer) {
     }
     return buffer | std::ranges::to<std::vector>();
 }
-
 
 namespace SystemMessages {
 
@@ -214,8 +212,7 @@ struct StockDirectory
 
 };
 
-struct StockTradingAction
-{
+struct StockTradingAction {
     static constexpr MessageType type {MessageType::StockTradingAction};
     [[ =wire_format{1, 2} ]] uint16_t stockLocate{};
     [[ =wire_format{3, 2} ]] uint16_t trackingNumber{};
@@ -229,6 +226,48 @@ struct StockTradingAction
     bool operator==(const StockTradingAction& other) const = default;
 };
 
+
+struct RegSHOShortSalePriceTestRestrictedIndicator {
+    [[ =wire_format{1, 2} ]] uint16_t stockLocate{};
+    [[ =wire_format{3, 2} ]] uint16_t trackingNumber{};
+    [[ =wire_format{5, 6} ]] std::chrono::nanoseconds timeStamp{};
+    [[ =wire_format{11, 8} ]] std::array<char, 8> stock{};
+    [[ =wire_format{19, 1} ]] char regSHOAction{};
+
+    RegSHOShortSalePriceTestRestrictedIndicator() = default;
+    bool operator==(const RegSHOShortSalePriceTestRestrictedIndicator& other) const = default;
+};
+
+struct MarketParticipantPosition {
+    [[ =wire_format{1, 2} ]] uint16_t stockLocate{};
+    [[ =wire_format{3, 2} ]] uint16_t trackingNumber{};
+    [[ =wire_format{5, 6} ]] std::chrono::nanoseconds timeStamp{};
+    [[ =wire_format{11, 4} ]] std::array<char, 4> mpid{};
+    [[ =wire_format{15, 8} ]] std::array<char, 8> stock{};
+    [[ =wire_format{23, 1} ]] char regSHOAction{};
+    [[ =wire_format{24, 1} ]] char regSHOAction{};
+    [[ =wire_format{25, 1} ]] char regSHOAction{};
+
+    MarketParticipantPosition() = default;
+    bool operator==(const MarketParticipantPosition& other) const = default;
+};
+
+namespace CircuitBreakerMessages {
+
+
+struct MWCBDeclineLevelMessage {
+    [[ =wire_format{1, 2} ]] uint16_t stockLocate{};
+    [[ =wire_format{3, 2} ]] uint16_t trackingNumber{};
+    [[ =wire_format{5, 6} ]] std::chrono::nanoseconds timeStamp{};
+    // [[ =wire_format{11, 8} ]] Price mwcbOne{};
+    // [[ =wire_format{19, 8} ]] Price mwcbTwo{};
+    // [[ =wire_format{27, 8} ]] Price mwcbThree{};
+
+    MWCBDeclineLevelMessage() = default;
+    bool operator==(const MWCBDeclineLevelMessage& other) const = default;
+};
+
+}
 
 }
 

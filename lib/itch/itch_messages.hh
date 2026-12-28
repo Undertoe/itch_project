@@ -15,7 +15,7 @@ std::unordered_map<MessageType, size_t> MessageLengths
 
 struct ReadReturn
 {
-    uint16_t count{0};
+    uint16_t length{0};
     MessageType type{MessageType::INVALID};
     std::span<const std::byte> messageBytes{};
     std::span<const std::byte> remainingBuffer{};
@@ -23,18 +23,18 @@ struct ReadReturn
 
 ReadReturn sub_span_read(std::span<const std::byte> data)
 {
-    uint16_t messageCount{};
-    read_block<uint16_t, true>(messageCount, data);
+    uint16_t messageLength{};
+    read_block<uint16_t, true>(messageLength, data);
     MessageType type = static_cast<MessageType>(data[2]);
     if(!MessageLengths.contains(type))
     {
         return {};
     }
-    if(static_cast<size_t>(messageCount == MessageLengths[type]))
+    if(static_cast<size_t>(messageLength == MessageLengths[type]))
     {
-        return {messageCount, type, data.subspan(2, messageCount), data.subspan(2 + messageCount)};
+        return {messageLength, type, data.subspan(2, messageLength), data.subspan(2 + messageLength)};
     }
     return {};
 }
-
+// [<messagelength>, <message type>, <... rest of message>, <messageLength> ...]
 }

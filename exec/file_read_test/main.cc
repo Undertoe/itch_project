@@ -62,7 +62,8 @@ int main(int argc, char* argv[])
         }
         if(readInfo.type == messages::MessageType::SystemEvent)
         {
-            messages::SystemMessages::SystemEventMessage msg(readInfo.messageBytes);
+            messages::SystemMessages::SystemEventMessage msg = decode<messages::SystemMessages::SystemEventMessage>(readInfo.messageBytes);
+            // messages::SystemMessages::SystemEventMessage msg(readInfo.messageBytes);
             // std::cout << "Message acquired:\n" << msg << std::endl;
             std::println("Message Acquired {}\n", msg);
         }
@@ -101,6 +102,4 @@ int main(int argc, char* argv[])
         std::cout << std::hex << (int) remainingData[i] << ',';
     }
     std::cout << std::endl;
-
-    
 }
