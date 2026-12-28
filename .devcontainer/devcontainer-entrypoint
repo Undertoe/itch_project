@@ -19,12 +19,51 @@ for f in settings.json CLAUDE.md; do
     fi
 done
 
-for d in agents commands skills; do
+for d in agents commands; do
     if [ -d "/host-claude/$d" ]; then
         rm -rf "/home/vscode/.claude/$d"
         cp -R "/host-claude/$d" "/home/vscode/.claude/$d"
     fi
 done
+
+# Brain Rev2 (~/.ai-memories/setup/devcontainer.md).
+DEVCONTAINER_DIR=/workspace/nasdaq_itch/.devcontainer
+
+# Container toolchain paths come from the repo, never from the host.
+if [ -d "$DEVCONTAINER_DIR/ai-settings" ]; then
+    rm -rf /home/vscode/.ai-settings
+    cp -R "$DEVCONTAINER_DIR/ai-settings" /home/vscode/.ai-settings
+fi
+
+# Replace the hooks section of the host settings.json with the container's
+# hook block (host hooks may call scripts that can't run here). Other host
+# settings, such as model, are kept. The image has no jq, so use python3.
+if [ -f "$DEVCONTAINER_DIR/claude_hooks.json" ]; then
+    python3 - "$DEVCONTAINER_DIR/claude_hooks.json" /home/vscode/.claude/settings.json <<'PY'
+import json, os, sys
+hooks_path, settings_path = sys.argv[1], sys.argv[2]
+with open(hooks_path) as f:
+    hooks = json.load(f)["hooks"]
+settings = {}
+if os.path.exists(settings_path):
+    with open(settings_path) as f:
+        settings = json.load(f)
+settings["hooks"] = hooks
+with open(settings_path, "w") as f:
+    json.dump(settings, f, indent=2)
+    f.write("\n")
+PY
+fi
+
+# Skills: link to the mounted brain instead of copying the host's skills
+# (a copied host link would point at a host path).
+if [ -d /home/vscode/.ai-memories/skills ]; then
+    rm -rf /home/vscode/.claude/skills
+    ln -s /home/vscode/.ai-memories/skills /home/vscode/.claude/skills
+elif [ -d /host-claude/skills ]; then
+    rm -rf /home/vscode/.claude/skills
+    cp -R /host-claude/skills /home/vscode/.claude/skills
+fi
 
 # Linux/Windows hosts store Claude credentials in this file; macOS hosts use the
 # Keychain, so log in inside the container or set CLAUDE_CODE_OAUTH_TOKEN.
@@ -34,9 +73,11 @@ if [ -f /host-claude/.credentials.json ] && [ ! -f /home/vscode/.claude/.credent
     chmod 600 /home/vscode/.claude/.credentials.json
 fi
 
-# Skip first-run onboarding prompts in a fresh container.
-if [ ! -e /home/vscode/.claude.json ]; then
-    printf '{"hasCompletedOnboarding": true}\n' > /home/vscode/.claude.json
+# Skip first-run onboarding prompts in a fresh container. With
+# CLAUDE_CONFIG_DIR set (docker-compose.yml), .claude.json lives in the
+# persisted volume; never overwrite one that holds a login.
+if [ ! -e /home/vscode/.claude/.claude.json ]; then
+    printf '{"hasCompletedOnboarding": true}\n' > /home/vscode/.claude/.claude.json
 fi
 
 if [ -f /host-user-home/.AGENTS.md ]; then

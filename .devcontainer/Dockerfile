@@ -47,6 +47,7 @@ RUN if [ -f /etc/dpkg/dpkg.cfg.d/excludes ]; then \
         nodejs \
         npm \
         pkg-config \
+        python3 \
         socat \
         sudo \
         time \

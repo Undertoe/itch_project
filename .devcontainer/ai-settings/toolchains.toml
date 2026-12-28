@@ -1,0 +1,16 @@
+# ~/.ai-settings/toolchains.toml for this devcontainer (Brain Rev2).
+# The entrypoint copies this folder to /home/vscode/.ai-settings/ on every start.
+# Template: ~/.ai-memories/setup/ai_settings.toml. Only interpreter and compiler
+# paths. Review whenever the Dockerfile toolchain changes.
+
+[python]
+# Ubuntu python3, installed explicitly in the Dockerfile apt list.
+interpreter = "/usr/bin/python3"
+
+[cpp]
+# GCC 16.2 from the official gcc image, made default via update-alternatives.
+cxx = "/usr/bin/g++"
+cc = "/usr/bin/gcc"
+
+[cpp.compilers]
+clang = "/usr/bin/clang++"
