@@ -234,10 +234,11 @@ TEST_CASE("CircuitBreakerMessages::MWCBDeclineLevelMessage", "Parse")
     msg.trackingNumber = 4321;
     msg.timeStamp = std::chrono::nanoseconds{100000};
     msg.mwcbOne = Price8{512'345'678'901};
+    msg.mwcbTwo = Price8{478'120'933'457};
+    msg.mwcbThree = Price8{409'876'543'210};
 
     auto bytes = encode(msg);
     auto builtLevels = decode<MWCB>(bytes);
 
-    // Compared by member because Price has no operator== yet
     REQUIRE(msg == builtLevels);
 }

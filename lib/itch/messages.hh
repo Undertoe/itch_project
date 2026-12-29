@@ -267,8 +267,8 @@ struct MWCBDeclineLevelMessage {
     [[ =wire_format{3, 2} ]] uint16_t trackingNumber{};
     [[ =wire_format{5, 6} ]] std::chrono::nanoseconds timeStamp{};
     [[ =wire_format{11, 8} ]] Price8 mwcbOne{};
-    // [[ =wire_format{19, 8} ]] Price8 mwcbTwo{};
-    // [[ =wire_format{27, 8} ]] Price8 mwcbThree{};
+    [[ =wire_format{19, 8} ]] Price8 mwcbTwo{};
+    [[ =wire_format{27, 8} ]] Price8 mwcbThree{};
 
     MWCBDeclineLevelMessage() = default;
     bool operator==(const MWCBDeclineLevelMessage& other) const = default;

@@ -38,6 +38,9 @@ public:
         }
     }
 
+
+    bool operator==(const Price& other) const = default;
+
 };
 
 using Price4 = Price<uint32_t>;
