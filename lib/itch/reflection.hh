@@ -148,6 +148,14 @@ std::array<std::byte, message_length<T>()> encode(const T& msg)
             {
                 std::memcpy(retval.data() + offset, msg.[:member:].data(), length);
             }
+            else if constexpr( std::same_as<M, messages::Price4> )
+            {
+                write_to_buff(retval, offset, length, msg.[:member:].val());
+            }
+            else if constexpr( std::same_as<M, messages::Price8> )
+            {
+                write_to_buff(retval, offset, length, msg.[:member:].val());
+            }
             // similar as time but just generic
             else 
             {
@@ -193,6 +201,18 @@ T decode(std::span<const std::byte> bytes)
             else if constexpr( std::same_as<M, std::array<char, length>> )
             {
                 std::memcpy(data.[:member:].data(), bytes.data() + offset, length);
+            }
+            else if constexpr( std::same_as<M, messages::Price4> )
+            {
+                uint32_t v{};
+                messages::read_block<uint32_t, true>(v, bytes.subspan(offset, length));
+                data.[:member:] = messages::Price4{v};
+            }
+            else if constexpr( std::same_as<M, messages::Price8> )
+            {
+                uint64_t v{};
+                messages::read_block<uint64_t, true>(v, bytes.subspan(offset, length));
+                data.[:member:] = messages::Price8{v};
             }
             else
             {

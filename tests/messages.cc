@@ -183,4 +183,61 @@ TEST_CASE("StockMessages::StockTradingAction", "Parse")
 
     auto bytes = encode(msg);
     StockMessages::StockTradingAction builtAction = decode<StockMessages::StockTradingAction>(bytes);
+
+    REQUIRE(msg == builtAction);
+}
+
+
+TEST_CASE("StockMessages::RegSHOShortSalePriceTestRestrictedIndicator", "Parse")
+{
+    using namespace messages;
+    StockMessages::RegSHOShortSalePriceTestRestrictedIndicator msg;
+    static_assert(message_length<StockMessages::RegSHOShortSalePriceTestRestrictedIndicator>() == 19+1 );
+    msg.stockLocate = 1234;
+    msg.trackingNumber = 4321;
+    msg.timeStamp = std::chrono::nanoseconds{100000};
+    msg.stock = {'I', 'B', 'M'};
+    msg.regSHOAction = '1';
+
+    auto bytes = encode(msg);
+    auto builtIndicator = decode<StockMessages::RegSHOShortSalePriceTestRestrictedIndicator>(bytes);
+
+    REQUIRE(msg == builtIndicator);
+}
+
+TEST_CASE("StockMessages::MarketParticipantPosition", "Parse")
+{
+    using namespace messages;
+    StockMessages::MarketParticipantPosition msg;
+    static_assert(message_length<StockMessages::MarketParticipantPosition>() == 25+1 );
+    msg.stockLocate = 1234;
+    msg.trackingNumber = 4321;
+    msg.timeStamp = std::chrono::nanoseconds{100000};
+    msg.mpid = {'G', 'S', 'C', 'O'};
+    msg.stock = {'I', 'B', 'M'};
+    msg.primaryMarketMaker = 'Y';
+    msg.marketMakerMode = 'N';
+    msg.marketParticipantState = 'A';
+
+    auto bytes = encode(msg);
+    auto builtPosition = decode<StockMessages::MarketParticipantPosition>(bytes);
+
+    REQUIRE(msg == builtPosition);
+}
+
+TEST_CASE("CircuitBreakerMessages::MWCBDeclineLevelMessage", "Parse")
+{
+    using namespace messages;
+    using MWCB = StockMessages::CircuitBreakerMessages::MWCBDeclineLevelMessage;
+    MWCB msg;
+    msg.stockLocate = 1234;
+    msg.trackingNumber = 4321;
+    msg.timeStamp = std::chrono::nanoseconds{100000};
+    msg.mwcbOne = Price8{512'345'678'901};
+
+    auto bytes = encode(msg);
+    auto builtLevels = decode<MWCB>(bytes);
+
+    // Compared by member because Price has no operator== yet
+    REQUIRE(msg == builtLevels);
 }
