@@ -13,6 +13,9 @@ services:
         required: false
     environment:
       AI_MEMORIES_DIR: /home/vscode/.ai-memories
+      # Keeps .claude.json (the login's oauthAccount record) in the persisted
+      # claude-home volume, so rebuilds don't force a new Claude login.
+      CLAUDE_CONFIG_DIR: /home/vscode/.claude
       ITCH_DATA_DIR: /data/itch
     volumes:
       - type: bind
